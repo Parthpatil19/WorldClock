@@ -1,0 +1,609 @@
+<!DOCTYPE html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <title>World Clock</title>
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <style>
+      html {
+        height: 100%;
+        font-family: "Inter", system-ui, sans-serif;
+        font-size: large;
+        color: #170707;
+      }
+
+      /*--------- BACKGROUND THEMES: Gradient backgrounds that can be switched -----*/
+      .bg {
+        position: fixed;
+        inset: 0;
+        z-index: -2;
+        transition: background 0.8s ease;
+      }
+      .theme-1 {
+        background: linear-gradient(135deg, #909193 0%, #706f71 100%);
+      }
+      .theme-2 {
+        background: linear-gradient(135deg, #ff9a9e 0%, #fad0c4 100%);
+      }
+      .theme-3 {
+        background: linear-gradient(135deg, #89f7fe 0%, #66a6ff 100%);
+      }
+      .theme-4 {
+        background: linear-gradient(135deg, #fddb92 0%, #d1fdff 100%);
+      }
+
+      /*------- HEADER: Centered page title with padding and subtle text shadow -------*/
+      header {
+        text-align: center;
+        padding: 2rem 1rem 1rem;
+        position: relative;
+        z-index: 1;
+      }
+      header h1 {
+        font-size: 3.5rem;
+        font-weight: 700;
+        color: #000;
+        text-shadow: 2px 2px 10px rgba(255, 255, 255, 0.8);
+      }
+
+      /*------- THEME SELECTOR & SORT BUTTON: Stylish, interactive controls ------*/
+      .theme-selector {
+        margin-top: 1rem;
+        font-size: 1rem;
+        padding: 0.6rem 1rem;
+        border-radius: 1rem;
+        border: 2px solid #4f46e5;
+        background: linear-gradient(135deg, #ffffff, #e0e7ff);
+        color: #1e3a8a;
+        font-weight: 600;
+        cursor: pointer;
+        transition: all 0.3s ease;
+      }
+      .theme-selector:hover {
+        background: linear-gradient(135deg, #dbeafe, #c7d2fe);
+        transform: scale(1.05);
+        border-color: #3730a3;
+      }
+      .sort-btn {
+        margin-left: 1rem;
+        padding: 0.6rem 1.2rem;
+        border-radius: 1rem;
+        border: none;
+        cursor: pointer;
+        font-weight: 600;
+        background: linear-gradient(135deg, #4f46e5, #818cf8);
+        color: white;
+        box-shadow: 0 4px 15px rgba(79, 70, 229, 0.4);
+        transition: all 0.3s ease;
+      }
+      .sort-btn:hover {
+        background: linear-gradient(135deg, #6366f1, #a5b4fc);
+        transform: translateY(-2px) scale(1.05);
+        box-shadow: 0 6px 20px rgba(79, 70, 229, 0.5);
+      }
+
+      /*------- GRID LAYOUT: Flexible responsive grid for clock cards -------*/
+      main {
+        display: flex;
+        justify-content: center;
+        padding: 2rem;
+        position: relative;
+        z-index: 1;
+      }
+      .grid {
+        display: grid;
+        gap: 1.8rem;
+        width: 100%;
+        max-width: 85rem;
+        grid-template-columns: repeat(auto-fit, minmax(20rem, 1fr));
+      }
+
+      /*--------- CLOCK CARD: Individual clock container with hover effect ------*/
+      .card {
+        position: relative;
+        overflow: hidden;
+        border-radius: 1rem;
+        height: 20rem;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        color: #fff;
+        text-align: center;
+        box-shadow: 0 12px 30px rgba(0, 0, 0, 0.5);
+        cursor: pointer;
+        transition: transform 0.4s ease, box-shadow 0.4s ease;
+        background-size: cover;
+        background-position: center;
+        background-repeat: no-repeat;
+      }
+      .overlay {
+        background: rgba(5, 5, 5, 0.35);
+        backdrop-filter: blur(3px);
+        padding: 2rem;
+        border-radius: 0.8rem;
+        width: 65%;
+      }
+      .city {
+        font-size: 1.2rem;
+        font-weight: 600;
+        margin-bottom: 0.3rem;
+      }
+      .time {
+        font-size: 1.9rem;
+        font-weight: 700;
+        transition: all 0.3s ease-in-out;
+      }
+      .date {
+        font-size: 0.9rem;
+        opacity: 0.9;
+        margin-top: 0.25rem;
+      }
+      .card:hover {
+        transform: translateY(-6px) scale(1.02);
+        box-shadow: 0 25px 60px rgba(34, 21, 21, 0.6);
+      }
+      .card:hover .time {
+        color: #fff;
+        text-shadow: 0 0 10px rgba(255, 255, 255, 0.9);
+      }
+
+      /*------ ADD CITY CARD: Special card to add new clocks --------*/
+      .add-city-card {
+        background: rgba(255, 255, 255, 0.1);
+        border: 2px dashed rgba(255, 255, 255, 0.5);
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        cursor: pointer;
+        transition: all 0.3s ease;
+      }
+      .add-city-card:hover {
+        background: rgba(255, 255, 255, 0.2);
+        border-color: rgba(255, 255, 255, 0.8);
+      }
+      .add-city-text {
+        font-size: 1.2rem;
+        color: rgba(255, 255, 255, 0.8);
+        text-align: center;
+      }
+
+      /*------ MODAL: Popup container for adding city or meeting -------*/
+      .modal {
+        display: none;
+        position: fixed;
+        inset: 0;
+        background: rgba(0, 0, 0, 0.7);
+        z-index: 1000;
+        align-items: center;
+        justify-content: center;
+      }
+      .modal.show {
+        display: flex;
+      }
+      .modal-content {
+        background: white;
+        padding: 2rem;
+        border-radius: 1rem;
+        max-width: 400px;
+        width: 90%;
+        text-align: center;
+      }
+      .modal input,
+      .modal select {
+        width: 100%;
+        padding: 0.75rem;
+        margin: 0.5rem 0;
+        border: 1px solid #ddd;
+        border-radius: 0.5rem;
+        font-size: 1rem;
+      }
+      .modal-buttons {
+        display: flex;
+        gap: 1rem;
+        justify-content: center;
+        margin-top: 1rem;
+      }
+      .modal-btn {
+        padding: 0.75rem 1.5rem;
+        border: none;
+        border-radius: 0.5rem;
+        cursor: pointer;
+        font-weight: 600;
+        transition: all 0.3s ease;
+      }
+      .modal-btn.primary {
+        margin-top: 1rem;
+        padding: 0.6rem 1.2rem;
+        border-radius: 1rem;
+        border: none;
+        cursor: pointer;
+        font-weight: 600;
+        background: linear-gradient(135deg, #4f46e5, #818cf8);
+        color: white;
+        box-shadow: 0 4px 15px rgba(79, 70, 229, 0.4);
+      }
+      .modal-btn.primary.meeting-btn:hover {
+        background: linear-gradient(135deg, #6366f1, #a5b4fc);
+        transform: translateY(-2px) scale(1.05);
+        box-shadow: 0 6px 20px rgba(79, 70, 229, 0.5);
+      }
+      .modal-btn.secondary {
+        background: #e5e7eb;
+        color: #374151;
+      }
+      .modal-btn:hover {
+        transform: translateY(-2px);
+      }
+
+      /*-------- TOOLTIP: Small hover box to show extra info ------*/
+      .tooltip {
+        position: absolute;
+        background: rgba(0, 0, 0, 0.8);
+        color: white;
+        padding: 0.3rem 0.6rem;
+        border-radius: 0.4rem;
+        font-size: 0.8rem;
+        display: none;
+        pointer-events: none;
+        z-index: 10;
+      }
+
+      /*------- RESPONSIVE: Adjust layout for smaller screens ------*/
+      @media (max-width: 500px) {
+        header h1 {
+          font-size: 2rem;
+        }
+        .grid {
+          grid-template-columns: 1fr;
+        }
+      }
+    </style>
+  </head>
+  <body>
+    <div class="bg theme-1" id="background"></div>
+
+    <!----- Header ----->
+    <header>
+      <h1>World Clock</h1>
+      <select id="themeSelect" class="theme-selector">
+        <option value="" disabled selected>Themes</option>
+        <option value="theme-1">Grey</option>
+        <option value="theme-2">Pink</option>
+        <option value="theme-3">Blue</option>
+        <option value="theme-4">Purple</option>
+      </select>
+      <!-- Sort by Time Button -->
+      <button class="sort-btn" onclick="sortByTime()">Sort by Time</button>
+    </header>
+
+    <!------ Grid ------>
+    <main>
+      <div class="grid" id="grid"></div>
+    </main>
+
+    <!----- Add City Modal ----->
+    <div class="modal" id="addCityModal">
+      <div class="modal-content">
+        <h3>Add New City</h3>
+        <input type="text" id="cityName" placeholder="City name" />
+        <select id="timezoneSelect">
+          <option value="">Select timezone...</option>
+          <option value="Asia/Kolkata">Mumbai (IST)</option>
+          <option value="Europe/Paris">Paris (CET)</option>
+          <option value="Asia/Tokyo">Tokyo (JST)</option>
+          <option value="America/New_York">New York (EST)</option>
+          <option value="Australia/Sydney">Sydney (AEDT)</option>
+          <option value="Asia/Shanghai">Shanghai (CST)</option>
+          <option value="Europe/London">London (GMT)</option>
+          <option value="America/Los_Angeles">Los Angeles (PST)</option>
+          <option value="Asia/Dubai">Dubai (GST)</option>
+        </select>
+        <input type="url" id="cityImage" placeholder="Image URL (optional)" />
+        <div class="modal-buttons">
+          <button class="modal-btn primary" onclick="addCustomCity()">
+            Add City
+          </button>
+          <button class="modal-btn secondary" onclick="closeModal()">
+            Cancel
+          </button>
+        </div>
+      </div>
+    </div>
+
+    <!----- Meeting Planner Modal ------>
+    <div class="modal" id="meetingModal">
+      <div class="modal-content">
+        <h3>Plan a Meeting</h3>
+        <select id="meetingCity">
+          <option value="">Select city...</option>
+        </select>
+        <input type="time" id="meetingTime" />
+        <div
+          id="lastMeeting"
+          style="margin-top: 0.5rem; font-size: 0.9rem; color: #555"
+        ></div>
+        <div class="modal-buttons">
+          <button class="modal-btn primary" onclick="saveMeeting()">
+            Save Meeting
+          </button>
+          <button class="modal-btn secondary" onclick="closeMeetingModal()">
+            Cancel
+          </button>
+        </div>
+      </div>
+    </div>
+
+    <!------ Tooltip for time hover ------>
+    <div class="tooltip" id="tooltip"></div>
+
+    <script>
+      const themeSelect = document.getElementById("themeSelect");
+      const backgroundDiv = document.getElementById("background");
+
+      function changeBackground() {
+        const selectedTheme = themeSelect.value;
+        let bgImage = "";
+        let gradient = "";
+
+        switch (selectedTheme) {
+          case "theme-1":
+            bgImage =
+              "url('https://plus.unsplash.com/premium_photo-1745149876367-342e19e0bf83?q=80&w=1974&auto=format&fit=crop&ixlib=rb-4.1.0&ixid=M3wxMjA3fDB8MHxwaG90by1wYWdlfHx8fGVufDB8fHx8fA%3D%3D')";
+            gradient = "linear-gradient(135deg, #909193 0%, #706f71 100%)";
+            break;
+          case "theme-2":
+            bgImage =
+              "url('https://images.unsplash.com/photo-1660720424094-fecdb7c94ee5?q=80&w=1170&auto=format&fit=crop&ixlib=rb-4.1.0&ixid=M3wxMjA3fDB8MHxwaG90by1wYWdlfHx8fGVufDB8fHx8fA%3D%3D')";
+            gradient = "linear-gradient(135deg, #ff9a9e 0%, #fad0c4 100%)";
+            break;
+          case "theme-3":
+            bgImage =
+              "url('https://images.unsplash.com/photo-1634919589904-ee7f0a31bf1f?q=80&w=627&auto=format&fit=crop&ixlib=rb-4.1.0&ixid=M3wxMjA3fDB8MHxwaG90by1wYWdlfHx8fGVufDB8fHx8fA%3D%3D')";
+            gradient = "linear-gradient(135deg, #89f7fe 0%, #66a6ff 100%)";
+            break;
+          case "theme-4":
+            bgImage =
+              "url('https://images.unsplash.com/photo-1686019539035-d034ab44a075?q=80&w=1332&auto=format&fit=crop&ixlib=rb-4.1.0&ixid=M3wxMjA3fDB8MHxwaG90by1wYWdlfHx8fGVufDB8fHx8fA%3D%3D')";
+            gradient = "linear-gradient(135deg, #fddb92 0%, #d1fdff 100%)";
+            break;
+          default:
+            bgImage = "url('https://images.unsplash.com/32/Mc8kW4x9Q3aRR3RkP5Im_IMG_4417.jpg?q=80&w=2070&auto=format&fit=crop&ixlib=rb-4.1.0&ixid=M3wxMjA3fDB8MHxwaG90by1wYWdlfHx8fGVufDB8fHx8fA%3D%3D')";
+            gradient = "linear-gradient(135deg, #fff 0%, #eee 100%)";
+        }
+
+        backgroundDiv.style.backgroundImage = `${bgImage}, ${gradient}`;
+        backgroundDiv.style.backgroundSize = "cover";
+        backgroundDiv.style.backgroundPosition = "center";
+        backgroundDiv.style.backgroundRepeat = "no-repeat";
+      }
+
+      // Apply theme on page load
+      themeSelect.addEventListener("change", changeBackground);
+      changeBackground();
+
+      // City images
+      let cities = [
+        {
+          name: "Pune, India",
+          zone: "Asia/Kolkata",
+          imgs: [
+            "https://images.unsplash.com/photo-1553064483-f10fe837615f?q=80&w=2070&auto=format&fit=crop",
+          ],
+        },
+        {
+          name: "Singapore",
+          zone: "Asia/Singapore",
+          imgs: [
+            "https://images.unsplash.com/photo-1707412948209-e5143b6e2b49?q=80&w=1170&auto=format&fit=crop",
+          ],
+        },
+        {
+          name: "Manila, Philippines",
+          zone: "Asia/Manila",
+          imgs: [
+            "https://images.unsplash.com/photo-1655016268120-383558788b37?q=80&w=1171&auto=format&fit=crop",
+          ],
+        },
+        {
+          name: "Los Angeles, USA",
+          zone: "America/Los_Angeles",
+          imgs: [
+            "https://upload.wikimedia.org/wikipedia/commons/5/57/LA_Skyline_Mountains2.jpg",
+          ],
+        },
+        {
+          name: "London, UK",
+          zone: "Europe/London",
+          imgs: [
+            "https://upload.wikimedia.org/wikipedia/commons/c/cd/London_Montage_L.jpg",
+          ],
+        },
+      ];
+
+      let lastMeeting = null; // store last planned meeting in memory
+
+      const grid = document.getElementById("grid");
+      const tooltip = document.getElementById("tooltip");
+
+      // ------ Render GRID function ------
+      function RenderGrid() {
+        grid.innerHTML = "";
+
+        cities.forEach((c, index) => {
+          const card = document.createElement("div");
+          card.className = "card";
+
+          card.style.backgroundImage = `url(${c.imgs[0]})`;
+
+          card.innerHTML = `
+          <div class="overlay">
+            <div class="city">${c.name}</div>
+            <div class="time" id="time-${index}" onmouseover="showTooltip(event, '${c.name}')" onmouseout="hideTooltip()"></div>
+            <div class="date" id="date-${index}"></div>
+          </div>
+        `;
+
+          grid.appendChild(card);
+        });
+
+        //---------- Add City Card button----------
+        const addCard = document.createElement("div");
+        addCard.className = "card add-city-card";
+        addCard.innerHTML = `<div class="add-city-text">
+            <div style="font-size: 2rem;
+                         margin-bottom: 0.5rem;">+</div>
+                         <div>Add New City</div>
+            </div>`;
+        addCard.onclick = openAddCityModal;
+        grid.appendChild(addCard);
+      }
+
+      // ------- UPDATE CLOCKS FUNCTION -----------
+      function Update_Clocks() {
+        const now = new Date();
+        cities.forEach((c, index) => {
+          const time = new Intl.DateTimeFormat("en-US", {
+            timeZone: c.zone,
+            hour: "2-digit",
+            minute: "2-digit",
+            second: "2-digit",
+            hour12: false,
+          }).format(now);
+
+          const date = new Intl.DateTimeFormat("en-US", {
+            timeZone: c.zone,
+            weekday: "short",
+            month: "short",
+            day: "numeric",
+          }).format(now);
+
+          document.getElementById(`time-${index}`).textContent = time;
+          document.getElementById(`date-${index}`).textContent = date;
+        });
+      }
+
+      // -------- SORT CITIES BY CURRENT TIME --------
+      function sortByTime() {
+        cities.sort((a, b) => {
+          const now = new Date();
+          const timeA = new Date(
+            now.toLocaleString("en-US", { timeZone: a.zone })
+          );
+          const timeB = new Date(
+            now.toLocaleString("en-US", { timeZone: b.zone })
+          );
+          return timeA - timeB;
+        });
+        RenderGrid();
+        Update_Clocks();
+      }
+
+      // ------ Modal function -------
+      function openAddCityModal() {
+        document.getElementById("addCityModal").classList.add("show");
+      }
+      function closeModal() {
+        document.getElementById("addCityModal").classList.remove("show");
+        document.getElementById("cityName").value = "";
+        document.getElementById("timezoneSelect").value = "";
+        document.getElementById("cityImage").value = "";
+      }
+      function addCustomCity() {
+        const name = document.getElementById("cityName").value;
+        const zone = document.getElementById("timezoneSelect").value;
+        const img =
+          document.getElementById("cityImage").value ||
+          "https://plus.unsplash.com/premium_photo-1721671634670-b1f3fcaf71a0?q=80&w=1074&auto=format&fit=crop&ixlib=rb-4.1.0&ixid=M3wxMjA3fDB8MHxwaG90by1wYWdlfHx8fGVufDB8fHx8fA%3D%3D";
+        if (name && zone) {
+          cities.push({ name, zone, imgs: [img] });
+          closeModal();
+          RenderGrid();
+          Update_Clocks();
+          alert(`City "${name}" added successfully!`);
+        } else alert("Please enter a city name and select a timezone.");
+      }
+
+      // ------- Meeting Planner function -------
+      function openMeetingModal() {
+        const select = document.getElementById("meetingCity");
+        select.innerHTML = '<option value="">Select city...</option>';
+        cities.forEach((c) => {
+          const opt = document.createElement("option");
+          opt.value = c.name;
+          opt.textContent = c.name;
+          select.appendChild(opt);
+        });
+        const lastDiv = document.getElementById("lastMeeting");
+        lastDiv.textContent = lastMeeting
+          ? `Last planned meeting: ${lastMeeting.city} at ${lastMeeting.time}`
+          : "";
+        document.getElementById("meetingModal").classList.add("show");
+      }
+      function closeMeetingModal() {
+        document.getElementById("meetingModal").classList.remove("show");
+        document.getElementById("meetingCity").value = "";
+        document.getElementById("meetingTime").value = "";
+      }
+      function saveMeeting() {
+        const city = document.getElementById("meetingCity").value,
+          time = document.getElementById("meetingTime").value;
+        if (!city || !time) {
+          alert("Please select city and time.");
+          return;
+        }
+        alert(
+          lastMeeting && lastMeeting.city === city
+            ? `Meeting updated to ${time} for ${city}`
+            : `Meeting planned at ${time} for ${city}`
+        );
+        lastMeeting = { city, time };
+        closeMeetingModal();
+      }
+
+      // ------- Tooltip functions -------
+      function showTooltip(e, cityName) {
+        tooltip.style.display = "block";
+        tooltip.style.left = e.pageX + 10 + "px";
+        tooltip.style.top = e.pageY + 10 + "px";
+        tooltip.textContent = `City: ${cityName}`;
+      }
+
+      function hideTooltip() {
+        tooltip.style.display = "none";
+      }
+
+      // ----- Call ------
+      RenderGrid();
+      Update_Clocks();
+      setInterval(Update_Clocks, 1000);
+
+      // --- Model outside click ---
+      document
+        .getElementById("addCityModal")
+        .addEventListener("click", function (e) {
+          if (e.target === this) closeModal();
+        });
+      document
+        .getElementById("meetingModal")
+        .addEventListener("click", function (e) {
+          if (e.target === this) closeMeetingModal();
+        });
+
+      // ------- Theme switch -------
+      document
+        .getElementById("themeSelect")
+        .addEventListener("change", function () {
+          document.getElementById("background").className = "bg " + this.value;
+        });
+
+      // ----- Meeting plannar button -----
+      const header = document.querySelector("header");
+      const meetingBtn = document.createElement("button");
+      meetingBtn.textContent = "Plan Meeting";
+      meetingBtn.className = "modal-btn primary";
+      meetingBtn.style.marginTop = "1rem";
+      meetingBtn.onclick = openMeetingModal;
+      header.appendChild(meetingBtn);
+    </script>
+  </body>
+</html>
